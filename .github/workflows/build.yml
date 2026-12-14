@@ -74,7 +74,7 @@ jobs:
             mappings: "1.21.11+build.1"
             loader: "0.18.1"
             fabric_api: "0.141.1+1.21.11"
-            gradle: "9.2"
+            gradle: "9.2.1"
     steps:
       - name: Checkout source archive
         uses: actions/checkout@v4
