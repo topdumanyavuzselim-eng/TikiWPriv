@@ -160,7 +160,12 @@ jobs:
           text = text.replace("net.fabricmc.fabric-api:fabric-api:0.92.2+1.20.1", "net.fabricmc.fabric-api:fabric-api:" + os.environ["FABRIC_API_VERSION"])
           if modern:
               dep = 'implementation "net.fabricmc.fabric-api:fabric-api:' + os.environ["FABRIC_API_VERSION"] + '"'
-              replacement = 'implementation("net.fabricmc.fabric-api:fabric-api:' + os.environ["FABRIC_API_VERSION"] + '") { exclude group: "net.fabricmc.fabric-api", module: "fabric-biome-api-v1" }'
+              version = os.environ["FABRIC_API_VERSION"]
+              replacement = "\\n".join([
+                  'implementation "net.fabricmc.fabric-api:fabric-lifecycle-events-v1:' + version + '"',
+                  'implementation "net.fabricmc.fabric-api:fabric-key-binding-api-v1:' + version + '"',
+                  'implementation "net.fabricmc.fabric-api:fabric-screen-api-v1:' + version + '"'
+              ])
               text = text.replace(dep, replacement)
           build.write_text(text)
           mod = root / "src/main/resources/fabric.mod.json"
@@ -169,7 +174,10 @@ jobs:
           data["depends"]["fabricloader"] = ">=" + os.environ["LOADER_VERSION"]
           if modern:
               data["depends"].pop("fabric", None)
-              data["depends"]["fabric-api"] = "*"
+              data["depends"].pop("fabric-api", None)
+              data["depends"]["fabric-lifecycle-events-v1"] = "*"
+              data["depends"]["fabric-key-binding-api-v1"] = "*"
+              data["depends"]["fabric-screen-api-v1"] = "*"
               data["depends"]["java"] = ">=25"
               for mixin in (root / "src/main/resources").glob("*.mixins.json"):
                   ms = mixin.read_text().replace("JAVA_17", "JAVA_25").replace("JAVA_21", "JAVA_25")
