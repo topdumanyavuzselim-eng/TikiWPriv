@@ -68,7 +68,7 @@ jobs:
           mod = root / "src/main/resources/fabric.mod.json"
           data = json.loads(mod.read_text())
           data["depends"]["minecraft"] = os.environ["MC_VERSION"]
-          mod.write_text(json.dumps(data, indent=2) + "\\n")
+          mod.write_text(json.dumps(data, indent=2) + "\n")
           PY
       - name: Build Fabric mod
         run: gradle --no-daemon -p TikiWPriv clean build
