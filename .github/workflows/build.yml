@@ -203,10 +203,13 @@ jobs:
               source = source.replace("ClickType", "ContainerInput")
               source = source.replace("client.interactionManager", "client.gameMode")
               source = source.replace("client.player.currentScreenHandler", "client.player.containerMenu")
-              source = source.replace("client.currentScreen", "client.gui.screen()")
-              source = source.replace("client.setScreen(", "client.gui.setScreen(")
+              source = source.replace('"category.tikiwpriv"', "KeyMapping.Category.MISC")
               source = source.replace("handler.syncId", "handler.containerId")
               source = source.replace("client.gameMode.clickSlot(", "client.gameMode.handleContainerInput(")
+              source = source.replace("client.gameMode.handleInventoryMouseClick(", "client.gameMode.handleContainerInput(")
+              if version == "26.2":
+                  source = source.replace("client.currentScreen", "client.gui.screen()")
+                  source = source.replace("client.setScreen(", "client.gui.setScreen(")
               source = source.replace('client.player.displayClientMessage(Component.literal("[TikiWPriv] Queued " + queued + " storage slot action(s)."), true);', '')
               client.write_text(source)
               for screen_name in ["TikiWPrivListEditorScreen.java", "TikiWPrivLabelsScreen.java", "TikiWPrivSettingsScreen.java"]:
