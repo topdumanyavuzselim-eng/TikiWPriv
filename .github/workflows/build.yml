@@ -116,7 +116,7 @@ jobs:
           root = pathlib.Path("TikiWPriv")
           p = root / "build.gradle"
           s = p.read_text()
-          s = re.sub(r"id ['"]fabric-loom['"] version ['"][^'"]+['"]", "id 'fabric-loom' version '1.14.6'", s)
+          s = re.sub(r"""id ['"]fabric-loom['"] version ['"][^'"]+['"]""", "id 'fabric-loom' version '1.14.6'", s)
           s = s.replace("com.mojang:minecraft:1.20.1", "com.mojang:minecraft:1.21.11")
           s = s.replace("net.fabricmc:yarn:1.20.1+build.10:v2", "net.fabricmc:yarn:1.21.11+build.1:v2")
           s = s.replace("net.fabricmc:fabric-loader:0.15.11", "net.fabricmc:fabric-loader:0.18.1")
