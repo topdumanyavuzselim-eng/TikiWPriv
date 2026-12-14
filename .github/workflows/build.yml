@@ -161,9 +161,9 @@ jobs:
           if modern:
               version = os.environ["FABRIC_API_VERSION"]
               modules = [
-                  'implementation "net.fabricmc.fabric-api:fabric-lifecycle-events-v1:' + version + '"',
-                  'implementation "net.fabricmc.fabric-api:fabric-key-binding-api-v1:' + version + '"',
-                  'implementation "net.fabricmc.fabric-api:fabric-screen-api-v1:' + version + '"'
+                  'implementation(fabricApi.module("fabric-lifecycle-events-v1", "' + version + '"))',
+                  'implementation(fabricApi.module("fabric-key-mapping-api-v1", "' + version + '"))',
+                  'implementation(fabricApi.module("fabric-screen-api-v1", "' + version + '"))'
               ]
               lines = []
               for line in text.splitlines():
@@ -179,9 +179,21 @@ jobs:
           data["depends"]["fabricloader"] = ">=" + os.environ["LOADER_VERSION"]
           if modern:
               data["depends"].pop("fabric", None)
+              client = root / "src/main/java/com/tikiwpriv/client/TikiWPrivClient.java"
+              source = client.read_text()
+              source = source.replace("net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper", "net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper")
+              source = source.replace("KeyBindingHelper.registerKeyBinding", "KeyMappingHelper.registerKeyMapping")
+              source = source.replace("new KeyBinding(", "new KeyMapping(")
+              source = source.replace("KeyBinding.Category.create(Identifier.of(\"tikiwpriv\", \"category\"))", "KeyMapping.Category.MISC")
+              source = source.replace("InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_O, ", "GLFW.GLFW_KEY_O, ")
+              source = source.replace("settingsKey.wasPressed()", "settingsKey.consumeClick()")
+              client.write_text(source)
+              accessor = root / "src/main/java/com/tikiwpriv/client/mixin/ScreenAccessor.java"
+              if accessor.exists():
+                  accessor.write_text(accessor.read_text().replace("addDrawableChild", "addRenderableWidget"))
               data["depends"].pop("fabric-api", None)
               data["depends"]["fabric-lifecycle-events-v1"] = "*"
-              data["depends"]["fabric-key-binding-api-v1"] = "*"
+              data["depends"]["fabric-key-mapping-api-v1"] = "*"
               data["depends"]["fabric-screen-api-v1"] = "*"
               data["depends"]["java"] = ">=25"
               for mixin in (root / "src/main/resources").glob("*.mixins.json"):
