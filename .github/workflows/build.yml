@@ -33,6 +33,18 @@ jobs:
             loader: "0.16.9"
             fabric_api: "0.119.2+1.21.4"
             gradle: "8.12"
+          - minecraft: "1.21.5"
+            loom: "1.10.5"
+            mappings: "1.21.5+build.1"
+            loader: "0.16.10"
+            fabric_api: "0.128.2+1.21.5"
+            gradle: "8.12"
+          - minecraft: "1.21.6"
+            loom: "1.10.5"
+            mappings: "1.21.6+build.1"
+            loader: "0.16.14"
+            fabric_api: "0.128.2+1.21.6"
+            gradle: "8.12"
     steps:
       - name: Checkout source archive
         uses: actions/checkout@v4
