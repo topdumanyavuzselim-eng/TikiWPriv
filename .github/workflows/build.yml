@@ -79,7 +79,7 @@ jobs:
             loom: "1.17.21"
             mappings: ""
             loader: "0.19.3"
-            fabric_api: "0.155.5+26.1.2"
+            fabric_api: "0.155.4+26.1.2"
             gradle: "9.5.1"
             java: "25"
           - minecraft: "26.2"
@@ -158,6 +158,10 @@ jobs:
           text = text.replace("com.mojang:minecraft:1.20.1", "com.mojang:minecraft:" + version)
           text = text.replace("net.fabricmc:fabric-loader:0.15.11", "net.fabricmc:fabric-loader:" + os.environ["LOADER_VERSION"])
           text = text.replace("net.fabricmc.fabric-api:fabric-api:0.92.2+1.20.1", "net.fabricmc.fabric-api:fabric-api:" + os.environ["FABRIC_API_VERSION"])
+          if modern:
+              dep = 'implementation "net.fabricmc.fabric-api:fabric-api:' + os.environ["FABRIC_API_VERSION"] + '"'
+              replacement = 'implementation("net.fabricmc.fabric-api:fabric-api:' + os.environ["FABRIC_API_VERSION"] + '") { exclude group: "net.fabricmc.fabric-api", module: "fabric-biome-api-v1" }'
+              text = text.replace(dep, replacement)
           build.write_text(text)
           mod = root / "src/main/resources/fabric.mod.json"
           data = json.loads(mod.read_text())
@@ -186,7 +190,12 @@ jobs:
           PY
           fi
       - name: Build Fabric mod
-        run: gradle --no-daemon -p TikiWPriv clean build
+        run: |
+          for attempt in 1 2 3; do
+            gradle --no-daemon -p TikiWPriv clean build && exit 0
+            if [ "$attempt" -lt 3 ]; then sleep 15; fi
+          done
+          exit 1
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
