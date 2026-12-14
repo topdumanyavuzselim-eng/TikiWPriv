@@ -155,7 +155,10 @@ jobs:
           else:
               text = text.replace("fabric-loom' version '1.6.12", "fabric-loom' version '" + os.environ["LOOM_VERSION"])
               text = text.replace("net.fabricmc:yarn:1.20.1+build.10:v2", "net.fabricmc:yarn:" + os.environ["MAPPINGS_VERSION"] + ":v2")
-          text = text.replace("com.mojang:minecraft:1.20.1", "com.mojang:minecraft:" + version)
+          if modern:
+              text = text.replace("com.mojang:minecraft:1.21.11", "com.mojang:minecraft:" + version)
+          else:
+              text = text.replace("com.mojang:minecraft:1.20.1", "com.mojang:minecraft:" + version)
           text = text.replace("net.fabricmc:fabric-loader:0.15.11", "net.fabricmc:fabric-loader:" + os.environ["LOADER_VERSION"])
           text = text.replace("net.fabricmc.fabric-api:fabric-api:0.92.2+1.20.1", "net.fabricmc.fabric-api:fabric-api:" + os.environ["FABRIC_API_VERSION"])
           if modern:
@@ -181,6 +184,7 @@ jobs:
               data["depends"].pop("fabric", None)
               client = root / "src/main/java/com/tikiwpriv/client/TikiWPrivClient.java"
               source = client.read_text()
+              source = source.replace("import com.mojang.blaze3d.platform.InputConstants;\\n", "")
               source = source.replace("net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper", "net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper")
               source = source.replace("KeyBindingHelper.registerKeyBinding", "KeyMappingHelper.registerKeyMapping")
               source = source.replace("new KeyBinding(", "new KeyMapping(")
