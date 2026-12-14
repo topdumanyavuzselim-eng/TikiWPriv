@@ -217,6 +217,7 @@ jobs:
                       java_source = java_file.read_text()
                       java_source = java_source.replace("net.fabricmc.fabric.api.client.gui.screen().v1.ScreenEvents", "net.fabricmc.fabric.api.client.screen.v1.ScreenEvents")
                       java_source = java_source.replace("client.screen", "client.gui.screen()")
+                      java_source = java_source.replace("net.fabricmc.fabric.api.client.gui.screen().v1.ScreenEvents", "net.fabricmc.fabric.api.client.screen.v1.ScreenEvents")
                       java_source = java_source.replace("minecraft.screen", "minecraft.gui.screen()")
                       java_source = java_source.replace("minecraft.setScreen(", "minecraft.gui.setScreen(")
                       java_source = java_source.replace("client.setScreen(", "client.gui.setScreen(")
