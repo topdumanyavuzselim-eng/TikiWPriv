@@ -128,7 +128,8 @@ jobs:
           mod.write_text(json.dumps(d, indent=2) + "\n")
           PY
           test -d "$GITHUB_WORKSPACE/TikiWPriv/src/main/java"
-          gradle --no-daemon -p TikiWPriv migrateMappings --input "$GITHUB_WORKSPACE/TikiWPriv/src/main/java" --output "$GITHUB_WORKSPACE/TikiWPriv/src/main/java" --mappings net.minecraft:mappings:1.21.11 --overrideInputsIHaveABackup
+          gradle --no-daemon -p TikiWPriv migrateMappings --mappings net.minecraft:mappings:1.21.11 --overrideInputsIHaveABackup
+          cp -a TikiWPriv/remappedSrc/. TikiWPriv/src/main/java/
       - name: Configure Minecraft version
         env:
           MC_VERSION: ${{ matrix.minecraft }}
