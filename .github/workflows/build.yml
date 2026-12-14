@@ -75,6 +75,20 @@ jobs:
             loader: "0.18.1"
             fabric_api: "0.141.1+1.21.11"
             gradle: "9.2.1"
+          - minecraft: "26.1.2"
+            loom: "1.17.21"
+            mappings: ""
+            loader: "0.19.3"
+            fabric_api: "0.155.5+26.1.2"
+            gradle: "9.5.1"
+            java: "25"
+          - minecraft: "26.2"
+            loom: "1.17.21"
+            mappings: ""
+            loader: "0.19.3"
+            fabric_api: "0.161.2+26.2"
+            gradle: "9.5.1"
+            java: "25"
     steps:
       - name: Checkout source archive
         uses: actions/checkout@v4
@@ -82,7 +96,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: ${{ matrix.java || '21' }}
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -94,6 +108,26 @@ jobs:
           cp patches/src/main/java/com/tikiwpriv/client/TikiWPrivClient.java TikiWPriv/src/main/java/com/tikiwpriv/client/TikiWPrivClient.java
           cp patches/src/main/java/com/tikiwpriv/client/mixin/ScreenAccessor.java TikiWPriv/src/main/java/com/tikiwpriv/client/mixin/ScreenAccessor.java
           cp patches/src/main/resources/tikiwpriv.mixins.json TikiWPriv/src/main/resources/tikiwpriv.mixins.json
+      - name: Migrate source to Mojang mappings for 26.x
+        if: startsWith(matrix.minecraft, '26.')
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, re
+          root = pathlib.Path("TikiWPriv")
+          p = root / "build.gradle"
+          s = p.read_text()
+          s = re.sub(r"id ['"]fabric-loom['"] version ['"][^'"]+['"]", "id 'fabric-loom' version '1.14.6'", s)
+          s = s.replace("com.mojang:minecraft:1.20.1", "com.mojang:minecraft:1.21.11")
+          s = s.replace("net.fabricmc:yarn:1.20.1+build.10:v2", "net.fabricmc:yarn:1.21.11+build.1:v2")
+          s = s.replace("net.fabricmc:fabric-loader:0.15.11", "net.fabricmc:fabric-loader:0.18.1")
+          s = s.replace("net.fabricmc.fabric-api:fabric-api:0.92.2+1.20.1", "net.fabricmc.fabric-api:fabric-api:0.141.1+1.21.11")
+          p.write_text(s)
+          mod = root / "src/main/resources/fabric.mod.json"
+          d = json.loads(mod.read_text())
+          d["depends"]["minecraft"] = "1.21.11"
+          mod.write_text(json.dumps(d, indent=2) + "\n")
+          PY
+          gradle --no-daemon -p TikiWPriv migrateMappings --input src/main/java --output src/main/java --mappings net.minecraft:mappings:1.21.11 --overrideInputsIHaveABackup
       - name: Configure Minecraft version
         env:
           MC_VERSION: ${{ matrix.minecraft }}
@@ -103,22 +137,40 @@ jobs:
           FABRIC_API_VERSION: ${{ matrix.fabric_api }}
         run: |
           python3 - <<'PY'
-          import json, os, pathlib
+          import json, os, pathlib, re
           root = pathlib.Path("TikiWPriv")
           build = root / "build.gradle"
           text = build.read_text()
-          text = text.replace("fabric-loom' version '1.6.12", "fabric-loom' version '" + os.environ["LOOM_VERSION"])
-          text = text.replace("com.mojang:minecraft:1.20.1", "com.mojang:minecraft:" + os.environ["MC_VERSION"])
-          text = text.replace("net.fabricmc:yarn:1.20.1+build.10:v2", "net.fabricmc:yarn:" + os.environ["MAPPINGS_VERSION"] + ":v2")
+          version = os.environ["MC_VERSION"]
+          modern = version.startswith("26.")
+          if modern:
+              text = re.sub(r"id ['"]fabric-loom['"] version ['"][^'"]+['"]", "id 'net.fabricmc.fabric-loom' version '" + os.environ["LOOM_VERSION"] + "'", text)
+              text = re.sub(r'^\s*mappings\s+["'][^"']+["']\s*$', '', text, flags=re.M)
+              text = text.replace("modImplementation", "implementation")
+              text = text.replace("JavaVersion.VERSION_17", "JavaVersion.VERSION_25").replace("JavaVersion.VERSION_21", "JavaVersion.VERSION_25")
+              text = text.replace("options.release = 17", "options.release = 25").replace("options.release = 21", "options.release = 25")
+              text = text.replace("JavaLanguageVersion.of(21)", "JavaLanguageVersion.of(25)")
+          else:
+              text = text.replace("fabric-loom' version '1.6.12", "fabric-loom' version '" + os.environ["LOOM_VERSION"])
+              text = text.replace("net.fabricmc:yarn:1.20.1+build.10:v2", "net.fabricmc:yarn:" + os.environ["MAPPINGS_VERSION"] + ":v2")
+          text = text.replace("com.mojang:minecraft:1.20.1", "com.mojang:minecraft:" + version)
           text = text.replace("net.fabricmc:fabric-loader:0.15.11", "net.fabricmc:fabric-loader:" + os.environ["LOADER_VERSION"])
           text = text.replace("net.fabricmc.fabric-api:fabric-api:0.92.2+1.20.1", "net.fabricmc.fabric-api:fabric-api:" + os.environ["FABRIC_API_VERSION"])
           build.write_text(text)
           mod = root / "src/main/resources/fabric.mod.json"
           data = json.loads(mod.read_text())
-          data["depends"]["minecraft"] = os.environ["MC_VERSION"]
+          data["depends"]["minecraft"] = version
+          data["depends"]["fabricloader"] = ">=" + os.environ["LOADER_VERSION"]
+          if modern:
+              data["depends"].pop("fabric", None)
+              data["depends"]["fabric-api"] = "*"
+              data["depends"]["java"] = ">=25"
+              for mixin in (root / "src/main/resources").glob("*.mixins.json"):
+                  ms = mixin.read_text().replace("JAVA_17", "JAVA_25").replace("JAVA_21", "JAVA_25")
+                  mixin.write_text(ms)
           mod.write_text(json.dumps(data, indent=2) + "\n")
           PY
-          if [ "${MC_VERSION}" != "1.20.1" ]; then
+          if [ "$MC_VERSION" != "1.20.1" ]; then
             find TikiWPriv/src/main/java -name '*.java' -print0 | xargs -0 sed -i 's/renderBackground(context);/renderBackground(context, mouseX, mouseY, delta);/g'
           fi
           if [ "$(printf '%s\n' "$MC_VERSION" "1.21.9" | sort -V | head -n1)" = "1.21.9" ]; then
