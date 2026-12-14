@@ -11,6 +11,22 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - minecraft: "1.20.1"
+            loom: "1.6.12"
+            mappings: "1.20.1+build.10"
+            loader: "0.15.11"
+            fabric_api: "0.92.2+1.20.1"
+            gradle: "8.7"
+          - minecraft: "1.21.1"
+            loom: "1.7.4"
+            mappings: "1.21.1+build.3"
+            loader: "0.16.5"
+            fabric_api: "0.102.1+1.21.1"
+            gradle: "8.8"
     steps:
       - name: Checkout source archive
         uses: actions/checkout@v4
@@ -22,7 +38,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.7'
+          gradle-version: ${{ matrix.gradle }}
       - name: Extract project
         run: unzip -q TikiWPriv-1.0.1-source.zip -d .
       - name: Apply source fix
@@ -30,11 +46,35 @@ jobs:
           cp patches/src/main/java/com/tikiwpriv/client/TikiWPrivClient.java TikiWPriv/src/main/java/com/tikiwpriv/client/TikiWPrivClient.java
           cp patches/src/main/java/com/tikiwpriv/client/mixin/ScreenAccessor.java TikiWPriv/src/main/java/com/tikiwpriv/client/mixin/ScreenAccessor.java
           cp patches/src/main/resources/tikiwpriv.mixins.json TikiWPriv/src/main/resources/tikiwpriv.mixins.json
+      - name: Configure Minecraft version
+        env:
+          MC_VERSION: ${{ matrix.minecraft }}
+          LOOM_VERSION: ${{ matrix.loom }}
+          MAPPINGS_VERSION: ${{ matrix.mappings }}
+          LOADER_VERSION: ${{ matrix.loader }}
+          FABRIC_API_VERSION: ${{ matrix.fabric_api }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          root = pathlib.Path("TikiWPriv")
+          build = root / "build.gradle"
+          text = build.read_text()
+          text = text.replace("fabric-loom' version '1.6.12", "fabric-loom' version '" + os.environ["LOOM_VERSION"])
+          text = text.replace("com.mojang:minecraft:1.20.1", "com.mojang:minecraft:" + os.environ["MC_VERSION"])
+          text = text.replace("net.fabricmc:yarn:1.20.1+build.10:v2", "net.fabricmc:yarn:" + os.environ["MAPPINGS_VERSION"] + ":v2")
+          text = text.replace("net.fabricmc:fabric-loader:0.15.11", "net.fabricmc:fabric-loader:" + os.environ["LOADER_VERSION"])
+          text = text.replace("net.fabricmc.fabric-api:fabric-api:0.92.2+1.20.1", "net.fabricmc.fabric-api:fabric-api:" + os.environ["FABRIC_API_VERSION"])
+          build.write_text(text)
+          mod = root / "src/main/resources/fabric.mod.json"
+          data = json.loads(mod.read_text())
+          data["depends"]["minecraft"] = os.environ["MC_VERSION"]
+          mod.write_text(json.dumps(data, indent=2) + "\\n")
+          PY
       - name: Build Fabric mod
         run: gradle --no-daemon -p TikiWPriv clean build
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: TikiWPriv-1.0.1-Minecraft-1.20.1
-          path: TikiWPriv/build/libs/*.jar
+          name: TikiWPriv-Minecraft-${{ matrix.minecraft }}
+          path: TikiWPriv/build/libs/TikiWPriv-*.jar
           if-no-files-found: error
