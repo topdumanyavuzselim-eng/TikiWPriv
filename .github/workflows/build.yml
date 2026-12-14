@@ -58,13 +58,13 @@ jobs:
             fabric_api: "0.136.0+1.21.8"
             gradle: "8.12"
           - minecraft: "1.21.9"
-            loom: "1.11.0"
+            loom: "1.11.8"
             mappings: "1.21.9+build.1"
             loader: "0.17.2"
             fabric_api: "0.134.1+1.21.9"
             gradle: "8.14"
           - minecraft: "1.21.10"
-            loom: "1.11.0"
+            loom: "1.11.8"
             mappings: "1.21.10+build.1"
             loader: "0.17.2"
             fabric_api: "0.135.0+1.21.10"
@@ -102,8 +102,6 @@ jobs:
           build = root / "build.gradle"
           text = build.read_text()
           text = text.replace("fabric-loom' version '1.6.12", "fabric-loom' version '" + os.environ["LOOM_VERSION"])
-          if tuple(map(int, os.environ["MC_VERSION"].split("."))) >= (1, 21, 9):
-              text = text.replace("id 'fabric-loom'", "id 'net.fabricmc.fabric-loom-remap'")
           text = text.replace("com.mojang:minecraft:1.20.1", "com.mojang:minecraft:" + os.environ["MC_VERSION"])
           text = text.replace("net.fabricmc:yarn:1.20.1+build.10:v2", "net.fabricmc:yarn:" + os.environ["MAPPINGS_VERSION"] + ":v2")
           text = text.replace("net.fabricmc:fabric-loader:0.15.11", "net.fabricmc:fabric-loader:" + os.environ["LOADER_VERSION"])
