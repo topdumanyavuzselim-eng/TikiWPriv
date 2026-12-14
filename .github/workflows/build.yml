@@ -129,7 +129,8 @@ jobs:
           PY
           test -d "$GITHUB_WORKSPACE/TikiWPriv/src/main/java"
           gradle --no-daemon -p TikiWPriv migrateMappings --mappings net.minecraft:mappings:1.21.11 --overrideInputsIHaveABackup
-          cp -a TikiWPriv/remappedSrc/. TikiWPriv/src/main/java/
+          test -d remappedSrc
+          cp -a remappedSrc/. TikiWPriv/src/main/java/
       - name: Configure Minecraft version
         env:
           MC_VERSION: ${{ matrix.minecraft }}
