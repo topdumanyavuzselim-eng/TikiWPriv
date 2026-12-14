@@ -115,6 +115,16 @@ jobs:
           if [ "${MC_VERSION}" != "1.20.1" ]; then
             find TikiWPriv/src/main/java -name '*.java' -print0 | xargs -0 sed -i 's/renderBackground(context);/renderBackground(context, mouseX, mouseY, delta);/g'
           fi
+          if [ "$(printf '%s\n' "$MC_VERSION" "1.21.9" | sort -V | head -n1)" = "1.21.9" ]; then
+            python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("TikiWPriv/src/main/java/com/tikiwpriv/client/TikiWPrivClient.java")
+          s = p.read_text()
+          s = s.replace("import net.minecraft.client.option.KeyBinding;", "import net.minecraft.client.option.KeyBinding;\nimport net.minecraft.util.Identifier;")
+          s = s.replace('"category.tikiwpriv"));', 'KeyBinding.Category.create(Identifier.of("tikiwpriv", "category")));')
+          p.write_text(s)
+          PY
+          fi
       - name: Build Fabric mod
         run: gradle --no-daemon -p TikiWPriv clean build
       - name: Upload JAR
