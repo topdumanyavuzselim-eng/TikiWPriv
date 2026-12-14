@@ -70,6 +70,9 @@ jobs:
           data["depends"]["minecraft"] = os.environ["MC_VERSION"]
           mod.write_text(json.dumps(data, indent=2) + "\n")
           PY
+          if [ "${MC_VERSION}" = "1.21.1" ]; then
+            find TikiWPriv/src/main/java -name '*.java' -print0 | xargs -0 sed -i 's/renderBackground(context);/renderBackground(context, mouseX, mouseY, delta);/g'
+          fi
       - name: Build Fabric mod
         run: gradle --no-daemon -p TikiWPriv clean build
       - name: Upload JAR
