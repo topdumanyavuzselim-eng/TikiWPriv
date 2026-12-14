@@ -121,7 +121,7 @@ jobs:
           p = pathlib.Path("TikiWPriv/src/main/java/com/tikiwpriv/client/TikiWPrivClient.java")
           s = p.read_text()
           s = s.replace("import net.minecraft.client.option.KeyBinding;", "import net.minecraft.client.option.KeyBinding;\nimport net.minecraft.util.Identifier;")
-          s = s.replace('"category.tikiwpriv"));', 'KeyBinding.Category.create(Identifier.of("tikiwpriv", "category")));')
+          s = s.replace('"category.tikiwpriv"));', 'KeyBinding.Category.create(Identifier.of("tikiwpriv", "category"))));')
           p.write_text(s)
           PY
           fi
