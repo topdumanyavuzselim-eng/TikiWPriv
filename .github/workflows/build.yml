@@ -25,6 +25,11 @@ jobs:
           gradle-version: '8.7'
       - name: Extract project
         run: unzip -q TikiWPriv-1.0.1-source.zip -d .
+      - name: Apply source fix
+        run: |
+          cp patches/src/main/java/com/tikiwpriv/client/TikiWPrivClient.java TikiWPriv/src/main/java/com/tikiwpriv/client/TikiWPrivClient.java
+          cp patches/src/main/java/com/tikiwpriv/client/mixin/ScreenAccessor.java TikiWPriv/src/main/java/com/tikiwpriv/client/mixin/ScreenAccessor.java
+          cp patches/src/main/resources/tikiwpriv.mixins.json TikiWPriv/src/main/resources/tikiwpriv.mixins.json
       - name: Build Fabric mod
         run: gradle --no-daemon -p TikiWPriv clean build
       - name: Upload JAR
