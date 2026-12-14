@@ -149,7 +149,7 @@ jobs:
               text = re.sub(r"""id ['"]fabric-loom['"] version ['"][^'"]+['"]""", "id 'net.fabricmc.fabric-loom' version '" + os.environ["LOOM_VERSION"] + "'", text)
               text = re.sub(r"""^\s*mappings\s+["'][^"']+["']\s*$""", '', text, flags=re.M)
               text = text.replace("modImplementation", "implementation")
-              text = text.replace("repositories {\\n    mavenCentral()", "repositories {\\n    maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }\\n    mavenCentral()")
+              text = text.replace("repositories {\n    mavenCentral()", "repositories {\n    maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }\n    mavenCentral()")
               text = text.replace("JavaVersion.VERSION_17", "JavaVersion.VERSION_25").replace("JavaVersion.VERSION_21", "JavaVersion.VERSION_25")
               text = text.replace("options.release = 17", "options.release = 25").replace("options.release = 21", "options.release = 25")
               text = text.replace("JavaLanguageVersion.of(21)", "JavaLanguageVersion.of(25)")
@@ -163,11 +163,11 @@ jobs:
           text = text.replace("net.fabricmc:fabric-loader:0.15.11", "net.fabricmc:fabric-loader:" + os.environ["LOADER_VERSION"])
           text = text.replace("net.fabricmc.fabric-api:fabric-api:0.92.2+1.20.1", "net.fabricmc.fabric-api:fabric-api:" + os.environ["FABRIC_API_VERSION"])
           if modern:
-              version = os.environ["FABRIC_API_VERSION"]
+              api_version = os.environ["FABRIC_API_VERSION"]
               modules = [
-                  'implementation(fabricApi.module("fabric-lifecycle-events-v1", "' + version + '"))',
-                  'implementation(fabricApi.module("fabric-key-mapping-api-v1", "' + version + '"))',
-                  'implementation(fabricApi.module("fabric-screen-api-v1", "' + version + '"))'
+                  'implementation(fabricApi.module("fabric-lifecycle-events-v1", "' + api_version + '"))',
+                  'implementation(fabricApi.module("fabric-key-mapping-api-v1", "' + api_version + '"))',
+                  'implementation(fabricApi.module("fabric-screen-api-v1", "' + api_version + '"))'
               ]
               lines = []
               for line in text.splitlines():
@@ -183,19 +183,22 @@ jobs:
           data["depends"]["fabricloader"] = ">=" + os.environ["LOADER_VERSION"]
           if modern:
               data["depends"].pop("fabric", None)
+              data["depends"].pop("fabric-api", None)
+              data["depends"]["fabric-lifecycle-events-v1"] = "*"
+              data["depends"]["fabric-key-mapping-api-v1"] = "*"
+              data["depends"]["fabric-screen-api-v1"] = "*"
+              data["depends"]["java"] = ">=25"
               client = root / "src/main/java/com/tikiwpriv/client/TikiWPrivClient.java"
               source = client.read_text()
-              source = source.replace("import com.mojang.blaze3d.platform.InputConstants;\\n", "")
               source = source.replace("net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper", "net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper")
               source = source.replace("KeyBindingHelper.registerKeyBinding", "KeyMappingHelper.registerKeyMapping")
               source = source.replace("new KeyBinding(", "new KeyMapping(")
               source = source.replace("KeyBinding.Category.create(Identifier.of(\"tikiwpriv\", \"category\"))", "KeyMapping.Category.MISC")
-              source = source.replace("InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_O, ", "GLFW.GLFW_KEY_O, ")
-              source = source.replace("settingsKey.wasPressed()", "settingsKey.consumeClick()")
-              source = source.replace('KeyBinding.Category.create(Identifier.of("tikiwpriv", "category"))', "KeyMapping.Category.MISC")
+              source = source.replace("InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_O, ", "18, ")
+              source = source.replace("InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_O, ", "18, ")
               source = source.replace("GLFW.GLFW_KEY_O", "18")
-              source = source.replace("import org.lwjgl.glfw.GLFW;\\n", "")
-              source = source.replace("import net.minecraft.util.Identifier;\\n", "")
+              source = source.replace("KeyBinding settingsKey", "KeyMapping settingsKey")
+              source = source.replace("settingsKey.wasPressed()", "settingsKey.consumeClick()")
               source = source.replace("tikiwpriv$addDrawableChild", "tikiwpriv$addRenderableWidget")
               source = source.replace("ClickType", "ContainerInput")
               source = source.replace("client.interactionManager", "client.gameMode")
@@ -203,22 +206,39 @@ jobs:
               source = source.replace("client.currentScreen", "client.gui.screen()")
               source = source.replace("client.setScreen(", "client.gui.setScreen(")
               source = source.replace("handler.syncId", "handler.containerId")
-              source = source.replace("client.gameMode.clickSlot(handler.containerId, click.slotId, button, type, client.player);", "client.gameMode.handleContainerInput(handler.containerId, click.slotId, button, type, client.player);")
-              source = re.sub(r'^\\s*client\\.player\\.displayClientMessage\\(.*?\\);\\s*
-              data["depends"].pop("fabric-api", None)
-              data["depends"]["fabric-lifecycle-events-v1"] = "*"
-              data["depends"]["fabric-key-mapping-api-v1"] = "*"
-              data["depends"]["fabric-screen-api-v1"] = "*"
-              data["depends"]["java"] = ">=25"
-              for mixin in (root / "src/main/resources").glob("*.mixins.json"):
-                  ms = mixin.read_text().replace("JAVA_17", "JAVA_25").replace("JAVA_21", "JAVA_25")
-                  mixin.write_text(ms)
+              source = source.replace("client.gameMode.clickSlot(", "client.gameMode.handleContainerInput(")
+              source = source.replace('client.player.displayClientMessage(Component.literal("[TikiWPriv] Queued " + queued + " storage slot action(s)."), true);', '')
+              client.write_text(source)
+              for screen_name in ["TikiWPrivListEditorScreen.java", "TikiWPrivLabelsScreen.java", "TikiWPrivSettingsScreen.java"]:
+                  screen_path = root / "src/main/java/com/tikiwpriv/client" / screen_name
+                  screen_source = screen_path.read_text()
+                  marker = "public void render(net.minecraft.client.gui.GuiGraphics context"
+                  start = screen_source.find(marker)
+                  if start >= 0:
+                      annotation = screen_source.rfind("@Override", 0, start)
+                      brace = screen_source.find("{", start)
+                      depth = 0
+                      end = brace
+                      while end < len(screen_source):
+                          if screen_source[end] == "{":
+                              depth += 1
+                          elif screen_source[end] == "}":
+                              depth -= 1
+                              if depth == 0:
+                                  break
+                          end += 1
+                      replacement = "@Override\n    public void extractRenderState(net.minecraft.client.gui.GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {\n        super.extractRenderState(context, mouseX, mouseY, delta);\n    }"
+                      screen_source = screen_source[:annotation] + replacement + screen_source[end + 1:]
+                      screen_path.write_text(screen_source)
+              accessor = root / "src/main/java/com/tikiwpriv/client/mixin/ScreenAccessor.java"
+              if accessor.exists():
+                  accessor.write_text(accessor.read_text().replace("addDrawableChild", "addRenderableWidget"))
           mod.write_text(json.dumps(data, indent=2) + "\n")
           PY
-          if [ "$MC_VERSION" != "1.20.1" ]; then
+          if [[ "$MC_VERSION" != 26.* && "$MC_VERSION" != "1.20.1" ]]; then
             find TikiWPriv/src/main/java -name '*.java' -print0 | xargs -0 sed -i 's/renderBackground(context);/renderBackground(context, mouseX, mouseY, delta);/g'
           fi
-          if [ "$(printf '%s\n' "$MC_VERSION" "1.21.9" | sort -V | head -n1)" = "1.21.9" ]; then
+          if [[ "$MC_VERSION" != 26.* ]] && [ "$(printf '%s\n' "$MC_VERSION" "1.21.9" | sort -V | head -n1)" = "1.21.9" ]; then
             python3 - <<'PY'
           import pathlib
           p = pathlib.Path("TikiWPriv/src/main/java/com/tikiwpriv/client/TikiWPrivClient.java")
