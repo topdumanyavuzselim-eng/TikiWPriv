@@ -144,8 +144,8 @@ jobs:
           version = os.environ["MC_VERSION"]
           modern = version.startswith("26.")
           if modern:
-              text = re.sub(r"id ['"]fabric-loom['"] version ['"][^'"]+['"]", "id 'net.fabricmc.fabric-loom' version '" + os.environ["LOOM_VERSION"] + "'", text)
-              text = re.sub(r'^\s*mappings\s+["'][^"']+["']\s*$', '', text, flags=re.M)
+              text = re.sub(r"""id ['"]fabric-loom['"] version ['"][^'"]+['"]""", "id 'net.fabricmc.fabric-loom' version '" + os.environ["LOOM_VERSION"] + "'", text)
+              text = re.sub(r"""^\s*mappings\s+["'][^"']+["']\s*$""", '', text, flags=re.M)
               text = text.replace("modImplementation", "implementation")
               text = text.replace("JavaVersion.VERSION_17", "JavaVersion.VERSION_25").replace("JavaVersion.VERSION_21", "JavaVersion.VERSION_25")
               text = text.replace("options.release = 17", "options.release = 25").replace("options.release = 21", "options.release = 25")
