@@ -129,10 +129,7 @@ jobs:
           PY
           test -d "$GITHUB_WORKSPACE/TikiWPriv/src/main/java"
           gradle --no-daemon -p TikiWPriv migrateMappings --mappings net.minecraft:mappings:1.21.11 --overrideInputsIHaveABackup
-          OUT_DIR="$(find TikiWPriv -type d -name remappedSrc -print -quit)"
-          if [ -z "$OUT_DIR" ]; then OUT_DIR="$(find . -type d -name remappedSrc -print -quit)"; fi
-          if [ -z "$OUT_DIR" ]; then find TikiWPriv -maxdepth 5 -type d; exit 1; fi
-          cp -a "$OUT_DIR"/. TikiWPriv/src/main/java/
+
       - name: Configure Minecraft version
         env:
           MC_VERSION: ${{ matrix.minecraft }}
