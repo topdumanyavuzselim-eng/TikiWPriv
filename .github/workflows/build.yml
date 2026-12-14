@@ -127,7 +127,8 @@ jobs:
           d["depends"]["minecraft"] = "1.21.11"
           mod.write_text(json.dumps(d, indent=2) + "\n")
           PY
-          gradle --no-daemon -p TikiWPriv migrateMappings --input src/main/java --output src/main/java --mappings net.minecraft:mappings:1.21.11 --overrideInputsIHaveABackup
+          test -d "$GITHUB_WORKSPACE/TikiWPriv/src/main/java"
+          gradle --no-daemon -p TikiWPriv migrateMappings --input "$GITHUB_WORKSPACE/TikiWPriv/src/main/java" --output "$GITHUB_WORKSPACE/TikiWPriv/src/main/java" --mappings net.minecraft:mappings:1.21.11 --overrideInputsIHaveABackup
       - name: Configure Minecraft version
         env:
           MC_VERSION: ${{ matrix.minecraft }}
